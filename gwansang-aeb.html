@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>관상 앱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1ea; --panel:#fffdf8; --panel2:#efe9dc; --ink:#211a13; --muted:#7a6f5f;
+    --line:#ddd2bf; --red:#b5341f; --red-ink:#fff7ef; --gold:#a87c2a; --gold-soft:#e8d9b8;
+    --stage:#171310; --good:#2e7d4f; --shadow:0 18px 44px rgba(60,42,18,.14);
+    --serif:"Noto Serif KR",serif; --sans:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14110e; --panel:#1f1a15; --panel2:#2a231b; --ink:#f2e9da; --muted:#a99a83;
+      --line:#3a3126; --red:#d04a30; --gold:#cfa14e; --gold-soft:#4a3b22;
+      --stage:#0c0a08; --good:#5cb887; --shadow:0 18px 44px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit; cursor:pointer; min-height:48px}
+  button[hidden]{display:none !important}
+  button:disabled{cursor:not-allowed; opacity:.45}
+  .wrap{max-width:1160px; margin:0 auto; padding:22px 18px 64px}
+
+  /* ---------- header ---------- */
+  header{display:flex; align-items:flex-start; gap:16px; margin:6px 0 20px}
+  .seal{
+    flex:0 0 auto; width:58px; height:58px; border-radius:9px; background:var(--red); color:var(--red-ink);
+    font-family:var(--serif); font-weight:900; font-size:21px; line-height:1.08;
+    display:grid; place-items:center; text-align:center; transform:rotate(-3deg);
+    box-shadow:inset 0 0 0 2px rgba(255,247,239,.55), 0 6px 16px rgba(181,52,31,.35);
+    padding:5px;
+  }
+  h1{font-family:var(--serif); font-weight:900; font-size:clamp(30px,6vw,46px); margin:0; letter-spacing:-.01em; line-height:1.12}
+  h1 .hanja{color:var(--gold); font-size:.62em; margin-left:8px; letter-spacing:.14em; vertical-align:.28em}
+  .sub{margin:7px 0 0; color:var(--muted); font-size:15px; line-height:1.55; max-width:560px}
+  .sub b{color:var(--ink)}
+
+  .layout{display:grid; grid-template-columns:1fr; gap:20px}
+  @media (min-width:920px){
+    .layout{grid-template-columns:minmax(0,520px) minmax(0,1fr); align-items:start}
+    .stage-col{position:sticky; top:18px}
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; background:var(--stage); border-radius:22px; overflow:hidden;
+    aspect-ratio:4/5; box-shadow:var(--shadow); border:1px solid var(--line);
+  }
+  @media (min-width:920px){ .stage{aspect-ratio:4/4.6} }
+  .stage video,.stage img.photo{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none;
+  }
+  .stage video.on,.stage img.photo.on{display:block}
+  .stage .mirror{transform:scaleX(-1)}
+  #overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+  #overlay.mirror{transform:scaleX(-1)}
+
+  .stage-empty{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; text-align:center; padding:28px; color:#e9dfcd;
+    background:
+      radial-gradient(ellipse 62% 46% at 50% 42%, rgba(207,161,78,.16), transparent 70%),
+      var(--stage);
+  }
+  .stage-empty .face-ring{
+    width:138px; height:172px; border:2px dashed rgba(232,217,184,.55); border-radius:50%;
+    display:grid; place-items:center; font-family:var(--serif); font-size:44px; color:rgba(232,217,184,.8);
+    margin-bottom:6px;
+  }
+  .stage-empty p{margin:0; font-size:15px; line-height:1.6; color:#cbbfa6; max-width:300px}
+  .stage-empty p b{color:#f4ead4}
+
+  .guide{
+    position:absolute; left:50%; top:47%; width:min(62%,300px); aspect-ratio:3/3.9;
+    transform:translate(-50%,-50%); border:2px dashed rgba(255,244,214,.65); border-radius:50%;
+    pointer-events:none; display:none;
+  }
+  .guide.on{display:block}
+  .guide::after{
+    content:"얼굴을 원 안에 맞춰주세요"; position:absolute; left:50%; bottom:-34px; transform:translateX(-50%);
+    white-space:nowrap; font-size:12.5px; font-weight:700; color:#fff4d6; text-shadow:0 1px 6px rgba(0,0,0,.8);
+  }
+  .guide.found{border-color:#7ee2a8; border-style:solid}
+  .guide.found::after{content:"얼굴 인식됨 — 관상 보기 버튼을 눌러주세요"; color:#b9f4cf}
+
+  .status{
+    position:absolute; top:14px; left:14px; z-index:5; display:inline-flex; align-items:center; gap:7px;
+    background:rgba(12,9,6,.72); color:#f4ead4; font-size:13px; font-weight:700;
+    padding:8px 13px; border-radius:999px; backdrop-filter:blur(6px);
+  }
+  .status .dot{width:9px; height:9px; border-radius:50%; background:#8a7c64; flex:0 0 auto}
+  .status.live .dot{background:#ffb02e; animation:pulse 1.2s infinite}
+  .status.found .dot{background:#4ade80; animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .scanline{
+    position:absolute; left:6%; right:6%; top:8%; height:3px; border-radius:3px; z-index:6; display:none;
+    background:linear-gradient(90deg,transparent,#ffd98a,#fff3d0,#ffd98a,transparent);
+    box-shadow:0 0 22px 6px rgba(255,201,92,.55);
+  }
+  .stage.scanning .scanline{display:block; animation:scan 1.05s ease-in-out infinite alternate}
+  @keyframes scan{from{top:9%}to{top:88%}}
+  .scan-label{
+    position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:6; display:none;
+    background:rgba(12,9,6,.78); color:#ffe9b8; font-family:var(--serif); font-weight:700; font-size:16px;
+    padding:10px 20px; border-radius:999px; white-space:nowrap;
+  }
+  .stage.scanning .scan-label{display:block}
+  @media (prefers-reduced-motion: reduce){
+    .stage.scanning .scanline{animation:none; top:48%}
+    .status.live .dot{animation:none}
+    html{scroll-behavior:auto}
+  }
+
+  /* ---------- controls ---------- */
+  .controls{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+  .btn{
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:14px; padding:12px 18px; font-size:15.5px; font-weight:700;
+    display:inline-flex; align-items:center; gap:8px; justify-content:center;
+    transition:transform .12s ease, background .15s ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--red); border-color:var(--red); color:var(--red-ink); flex:1 1 200px; font-size:17px; padding:14px 20px}
+  .btn.primary:not(:disabled){box-shadow:0 10px 24px rgba(181,52,31,.32)}
+  .btn.gold{background:var(--gold); border-color:var(--gold); color:#fff8ea}
+  .btn .ic{font-size:18px; line-height:1}
+  .privacy{margin:12px 2px 0; font-size:13px; color:var(--muted); line-height:1.6}
+  .privacy b{color:var(--ink)}
+
+  .howto{
+    margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px 20px;
+  }
+  .howto h2{font-family:var(--serif); font-size:18px; margin:0 0 12px}
+  .howto ol{margin:0; padding:0; list-style:none; display:grid; gap:11px}
+  .howto li{display:flex; gap:12px; font-size:14.5px; line-height:1.55; color:var(--muted)}
+  .howto li b{color:var(--ink)}
+  .howto .n{
+    flex:0 0 auto; width:25px; height:25px; border-radius:50%; background:var(--gold-soft); color:var(--gold);
+    font-weight:900; font-size:13px; display:grid; place-items:center; margin-top:1px;
+  }
+
+  /* ---------- camera help ---------- */
+  .cam-help{
+    margin-top:16px; background:var(--panel); border:1.5px solid var(--red); border-radius:18px; padding:18px 20px;
+  }
+  .cam-help[hidden]{display:none}
+  .cam-help h2{font-family:var(--serif); font-size:18px; margin:0 0 10px; color:var(--red)}
+  .cam-help p{margin:0 0 10px; font-size:14.5px; line-height:1.65; color:var(--muted)}
+  .cam-help p b{color:var(--ink)}
+  .cam-help ol{margin:0; padding-left:21px; display:grid; gap:8px; font-size:14.5px; line-height:1.6; color:var(--muted)}
+  .cam-help li b{color:var(--ink)}
+  .cam-help-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+  .cam-help-actions .btn{flex:1 1 140px}
+
+  .trouble{
+    margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px 20px;
+  }
+  .trouble summary{cursor:pointer; font-family:var(--serif); font-weight:700; font-size:16.5px; padding:2px 0}
+  .trouble ol{margin:12px 0 2px; padding-left:21px; display:grid; gap:9px; font-size:14.5px; line-height:1.6; color:var(--muted)}
+  .trouble li b{color:var(--ink)}
+
+  /* ---------- result ---------- */
+  #result{display:none}
+  #result.on{display:block; animation:rise .5s ease both}
+  @keyframes rise{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:22px; margin-bottom:16px; box-shadow:var(--shadow)}
+  .card h2{font-family:var(--serif); font-size:20px; margin:0 0 4px}
+  .card .cap{color:var(--muted); font-size:13.5px; margin:0 0 16px; line-height:1.55}
+
+  .verdict{display:flex; gap:20px; align-items:center; flex-wrap:wrap}
+  .gauge{position:relative; width:132px; height:132px; flex:0 0 auto}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .track{stroke:var(--panel2)}
+  .gauge .fill{stroke:var(--red); stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.22,.8,.3,1)}
+  .gauge .num{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  }
+  .gauge .num b{font-family:var(--serif); font-size:40px; line-height:1}
+  .gauge .num span{font-size:12px; color:var(--muted); font-weight:700; margin-top:4px}
+  .verdict-text{flex:1 1 240px; min-width:0}
+  .face-type{
+    display:inline-block; background:var(--gold-soft); color:var(--gold); font-weight:900; font-size:13.5px;
+    padding:6px 13px; border-radius:999px; margin-bottom:10px;
+  }
+  .headline{font-family:var(--serif); font-size:clamp(21px,4.6vw,27px); font-weight:900; line-height:1.35; margin:0 0 10px}
+  .verdict-text p{margin:0; color:var(--muted); font-size:15px; line-height:1.7}
+  .verdict-text p b{color:var(--ink)}
+
+  .samjeong{display:grid; gap:13px}
+  .sj-row{display:grid; grid-template-columns:86px 1fr 44px; align-items:center; gap:12px; font-size:14px}
+  .sj-row .lab{font-weight:800}
+  .sj-row .lab small{display:block; color:var(--muted); font-weight:500; font-size:12px; margin-top:1px}
+  .bar{height:11px; border-radius:99px; background:var(--panel2); overflow:hidden}
+  .bar i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,var(--gold),#e3bc6d); transition:width 1s cubic-bezier(.22,.8,.3,1)}
+  .sj-row .pct{font-weight:900; text-align:right; font-variant-numeric:tabular-nums}
+  .balance-note{margin:14px 0 0; font-size:14.5px; line-height:1.7; color:var(--muted)}
+  .balance-note b{color:var(--ink)}
+
+  .ogwan{display:grid; gap:0}
+  .og-row{padding:16px 0; border-top:1px solid var(--line)}
+  .og-row:first-child{border-top:none; padding-top:2px}
+  .og-head{display:flex; align-items:center; gap:11px; margin-bottom:8px}
+  .og-ic{
+    width:40px; height:40px; border-radius:12px; background:var(--panel2); display:grid; place-items:center;
+    font-family:var(--serif); font-weight:900; font-size:18px; color:var(--gold); flex:0 0 auto;
+  }
+  .og-head h3{margin:0; font-size:16.5px}
+  .og-head .tag{color:var(--muted); font-size:12.5px; font-weight:700}
+  .og-score{margin-left:auto; text-align:right}
+  .og-score b{font-family:var(--serif); font-size:23px}
+  .og-score span{font-size:12px; color:var(--muted); font-weight:700}
+  .og-row .bar{height:8px; margin-bottom:10px}
+  .og-row .bar i{background:linear-gradient(90deg,var(--red),#e07a4e)}
+  .og-row p{margin:0; font-size:14.5px; line-height:1.72; color:var(--muted)}
+  .og-row p b{color:var(--ink)}
+  .og-row .measure{margin-top:8px; font-size:12.5px; color:var(--gold); font-weight:800}
+
+  .fortunes{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px}
+  .fortune{background:var(--panel2); border-radius:16px; padding:16px}
+  .fortune .f-lab{font-size:13px; font-weight:900; color:var(--muted); margin-bottom:6px}
+  .fortune .stars{color:var(--gold); font-size:17px; letter-spacing:2px; line-height:1}
+  .fortune .stars .off{color:var(--line)}
+  .fortune p{margin:9px 0 0; font-size:13.5px; line-height:1.62; color:var(--muted)}
+  .fortune p b{color:var(--ink)}
+
+  .lucky{display:flex; flex-wrap:wrap; gap:10px}
+  .lucky .chip{
+    display:inline-flex; align-items:center; gap:8px; background:var(--panel2); border-radius:999px;
+    padding:10px 16px; font-size:14px; font-weight:700;
+  }
+  .lucky .chip span{color:var(--muted); font-weight:600; font-size:12.5px}
+  .swatch{width:17px; height:17px; border-radius:50%; border:2px solid rgba(128,110,80,.4)}
+
+  .result-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:4px}
+  .result-actions .btn{flex:1 1 150px}
+  .disclaimer{font-size:12.5px; color:var(--muted); line-height:1.65; margin:16px 4px 0; text-align:center}
+  .preview{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:10px; margin-top:18px}
+  .preview div{background:var(--panel2); border-radius:14px; padding:14px 10px; text-align:center}
+  .preview b{font-family:var(--serif); font-size:24px; color:var(--gold); display:block; margin-bottom:5px}
+  .preview span{font-size:13px; font-weight:800; display:block}
+  .preview small{font-size:11.5px; color:var(--muted)}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px); z-index:50; background:#241c12; color:#f7ecd4;
+    font-size:14.5px; font-weight:700; line-height:1.5; padding:13px 20px; border-radius:14px;
+    max-width:min(92vw,440px); text-align:center; opacity:0; pointer-events:none; transition:all .25s ease;
+    box-shadow:0 14px 34px rgba(0,0,0,.35);
+  }
+  .toast.on{opacity:1; transform:translate(-50%,0)}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="seal" aria-hidden="true">觀相<br>풀이</div>
+    <div>
+      <h1>관상 봐드립니다<span class="hanja">觀相</span></h1>
+      <p class="sub">카메라를 켜면 <b>얼굴 468개 지점</b>을 인식해 눈·코·입·턱의 비율을 재고, 전통 관상 풀이로 풀어드립니다. 사진으로도 볼 수 있어요.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stage-col">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <img class="photo" id="photo" alt="분석할 얼굴 사진">
+        <canvas id="overlay"></canvas>
+        <div class="stage-empty" id="stageEmpty">
+          <div class="face-ring" aria-hidden="true">相</div>
+          <p><b>카메라를 켜거나 사진을 올려주세요.</b><br>정면을 바라보고, 얼굴이 화면에 크게 나오면 정확해요.</p>
+        </div>
+        <div class="guide" id="guide" aria-hidden="true"></div>
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">대기 중</span></div>
+        <div class="scanline" aria-hidden="true"></div>
+        <div class="scan-label" id="scanLabel">얼굴의 기운을 살피는 중…</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn gold" id="btnCamera" type="button"><span class="ic" aria-hidden="true">◎</span>카메라 켜기</button>
+        <button class="btn" id="btnUpload" type="button"><span class="ic" aria-hidden="true">▣</span>사진 올리기</button>
+        <button class="btn" id="btnFlip" type="button" hidden>전·후면 전환</button>
+        <button class="btn primary" id="btnAnalyze" type="button" disabled>관상 보기</button>
+      </div>
+      <input class="sr-only" type="file" id="fileInput" accept="image/*" aria-label="얼굴 사진 선택">
+      <p class="privacy"><b>사진은 서버로 전송되지 않습니다.</b> 얼굴 인식과 분석은 전부 이 기기 안에서 이뤄지고, 촬영한 화면도 저장되지 않아요.</p>
+
+      <div class="cam-help" id="camHelp" hidden role="alert">
+        <h2 id="camHelpTitle">카메라를 켜지 못했어요</h2>
+        <div id="camHelpBody"></div>
+        <div class="cam-help-actions">
+          <button class="btn gold" id="btnCamRetry" type="button">다시 시도</button>
+          <button class="btn" id="btnCamPhoto" type="button">사진으로 보기</button>
+        </div>
+      </div>
+
+      <section class="howto" aria-label="이용 방법">
+        <h2>이렇게 봐드립니다</h2>
+        <ol>
+          <li><span class="n">1</span><span><b>카메라 켜기</b>를 누르고 권한을 허용하거나, 얼굴 사진 한 장을 올려주세요.</span></li>
+          <li><span class="n">2</span><span>얼굴이 인식되면 금빛 점으로 표시돼요. <b>안경은 벗고, 표정은 편안하게</b> 하면 더 정확합니다.</span></li>
+          <li><span class="n">3</span><span><b>관상 보기</b>를 누르면 삼정·오관과 다섯 가지 운세를 풀어드립니다.</span></li>
+        </ol>
+      </section>
+
+      <details class="trouble">
+        <summary>컴퓨터 크롬에서 카메라가 안 켜질 때</summary>
+        <ol>
+          <li><b>카메라 켜기</b>를 누른 뒤, 크롬 주소창 근처에 뜨는 허용 창에서 <b>허용</b>을 눌러주세요.</li>
+          <li>허용 창이 안 뜨면 주소창 왼쪽의 <b>조정 아이콘</b>(슬라이더 모양, 자물쇠일 수도 있어요)을 눌러 <b>사이트 설정 → 카메라 → 허용</b>으로 바꾸고, 페이지를 새로고침한 뒤 다시 눌러주세요. 예전에 차단을 눌렀으면 창이 다시 안 뜹니다.</li>
+          <li>윈도우는 <b>설정 → 개인정보 및 보안 → 카메라</b>에서 카메라 액세스와 데스크톱 앱 액세스가 켜져 있어야 해요. 맥은 <b>시스템 설정 → 개인정보 보호 및 보안 → 카메라</b>에서 크롬을 허용해 주세요.</li>
+          <li>줌·팀즈 같은 다른 프로그램이 카메라를 쓰고 있으면 종료하고, 노트북 카메라 가리개가 닫혀 있지 않은지도 확인해 주세요.</li>
+          <li>그래도 안 되면 <b>사진 올리기</b>로도 똑같이 관상을 볼 수 있어요.</li>
+        </ol>
+      </details>
+    </div>
+
+    <div>
+      <div id="result" aria-live="polite"></div>
+      <div class="card" id="waitingCard">
+        <h2>풀이가 여기에 나옵니다</h2>
+        <p class="cap" style="margin-bottom:0">얼굴형과 총점부터 삼정·오관 풀이, 재물운·애정운·직장운·대인운·활력운까지 한 번에 보여드려요. 카메라를 켜거나 사진을 올려 시작하세요.</p>
+        <div class="preview" aria-hidden="true">
+          <div><b>眉</b><span>눈썹</span><small>명예 · 인복</small></div>
+          <div><b>目</b><span>눈</span><small>총명 · 대인</small></div>
+          <div><b>鼻</b><span>코</span><small>재물 · 중년운</small></div>
+          <div><b>口</b><span>입</span><small>식복 · 표현</small></div>
+          <div><b>顎</b><span>턱</span><small>말년 · 끈기</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var stage=$("stage"), video=$("video"), photo=$("photo"), overlay=$("overlay"),
+      stageEmpty=$("stageEmpty"), guide=$("guide"), statusEl=$("status"), statusText=$("statusText"),
+      btnCamera=$("btnCamera"), btnUpload=$("btnUpload"), btnFlip=$("btnFlip"),
+      btnAnalyze=$("btnAnalyze"), fileInput=$("fileInput"), resultEl=$("result"),
+      waitingCard=$("waitingCard"), toastEl=$("toast"), scanLabel=$("scanLabel"),
+      camHelp=$("camHelp"), camHelpTitle=$("camHelpTitle"), camHelpBody=$("camHelpBody"),
+      btnCamRetry=$("btnCamRetry"), btnCamPhoto=$("btnCamPhoto");
+  var ctx = overlay.getContext("2d");
+
+  var mode = "idle";            // idle | live | photo | frozen
+  var facing = "user";
+  var stream = null;
+  var faceMesh = null, meshReady = false, meshBusy = false, loopOn = false;
+  var lastLandmarks = null, lastAspect = 1, lastSeenAt = 0;
+  var analyzing = false, samples = [];
+  var capturedURL = null, lastReading = null;
+  var toastTimer = null;
+  var camStarting = false;
+
+  function toast(msg, ms){
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, ms || 3600);
+  }
+  function setStatus(kind, text){
+    statusEl.className = "status" + (kind ? " " + kind : "");
+    statusText.textContent = text;
+  }
+
+  /* ---------------- face mesh engine ----------------
+     Loaded in the background with a fallback CDN. The camera must
+     never wait on this: getUserMedia fires on the click itself so
+     Chrome's permission prompt appears right away. */
+  var ENGINE_CDNS = [
+    "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/",
+    "https://unpkg.com/@mediapipe/face_mesh@0.4.1633559619/"
+  ];
+  var engineBase = ENGINE_CDNS[0];
+  var engineLoading = false, engineCallbacks = [];
+
+  function initMesh(){
+    if (faceMesh) return true;
+    if (typeof FaceMesh === "undefined") return false;
+    faceMesh = new FaceMesh({
+      locateFile: function(file){ return engineBase + file; }
+    });
+    faceMesh.setOptions({
+      maxNumFaces: 1, refineLandmarks: true,
+      minDetectionConfidence: 0.5, minTrackingConfidence: 0.5
+    });
+    faceMesh.onResults(onResults);
+    meshReady = true;
+    return true;
+  }
+  function ensureEngine(cb){
+    if (meshReady){ if (cb) cb(true); return; }
+    if (cb) engineCallbacks.push(cb);
+    if (engineLoading) return;
+    engineLoading = true;
+    tryLoadEngine(0);
+  }
+  function tryLoadEngine(idx){
+    if (typeof FaceMesh !== "undefined"){ finishEngine(true, engineBase); return; }
+    if (idx >= ENGINE_CDNS.length){ finishEngine(false); return; }
+    var s = document.createElement("script");
+    s.src = ENGINE_CDNS[idx] + "face_mesh.js";
+    s.crossOrigin = "anonymous";
+    var done = false;
+    var timer = setTimeout(function(){
+      if (!done){ done = true; tryLoadEngine(idx + 1); }
+    }, 9000);
+    s.onload = function(){
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (typeof FaceMesh !== "undefined") finishEngine(true, ENGINE_CDNS[idx]);
+      else tryLoadEngine(idx + 1);
+    };
+    s.onerror = function(){
+      if (done) return;
+      done = true; clearTimeout(timer);
+      tryLoadEngine(idx + 1);
+    };
+    document.head.appendChild(s);
+  }
+  function finishEngine(ok, base){
+    engineLoading = false;
+    if (ok){ engineBase = base || ENGINE_CDNS[0]; initMesh(); }
+    var cbs = engineCallbacks;
+    engineCallbacks = [];
+    cbs.forEach(function(cb){ cb(!!(ok && meshReady)); });
+    if (mode === "idle"){
+      setStatus("", ok ? "대기 중" : "인식 엔진 로딩 실패 — 카메라를 켜면 다시 시도해요");
+    } else if (mode === "live" && ok && !lastLandmarks && !analyzing){
+      setStatus("live", "얼굴 찾는 중…");
+    }
+  }
+
+  /* ---------------- camera help panel ---------------- */
+  var CAM_HELP = {
+    denied: {
+      title: "카메라 권한이 막혀 있어요",
+      body: "<p>크롬에서 이 사이트의 카메라가 <b>차단</b>된 상태라 허용 창이 안 뜨는 거예요. 이렇게 풀어주세요.</p>" +
+        "<ol>" +
+        "<li>크롬 <b>주소창 왼쪽의 조정 아이콘</b>(슬라이더 모양, 자물쇠일 수도 있어요)을 눌러주세요.</li>" +
+        "<li><b>사이트 설정</b>을 눌러 <b>카메라</b> 항목을 <b>허용</b>으로 바꿔주세요.</li>" +
+        "<li>이 페이지를 <b>새로고침</b>한 뒤 <b>카메라 켜기</b>를 다시 눌러주세요.</li>" +
+        "<li>그래도 안 되면 윈도우 <b>설정 → 개인정보 및 보안 → 카메라</b>에서 카메라 액세스와 데스크톱 앱 액세스가 켜져 있는지, 맥은 <b>시스템 설정 → 개인정보 보호 및 보안 → 카메라</b>에서 크롬이 허용돼 있는지 확인해 주세요.</li>" +
+        "</ol>"
+    },
+    busy: {
+      title: "다른 프로그램이 카메라를 쓰고 있어요",
+      body: "<p>줌·팀즈·화상회의처럼 카메라를 쓰는 프로그램을 <b>종료</b>한 뒤 다시 시도해 주세요.</p>" +
+        "<ol>" +
+        "<li>노트북 카메라 <b>가리개</b>나 프라이버시 스위치가 닫혀 있지 않은지 확인해 주세요.</li>" +
+        "<li>윈도우 <b>설정 → 개인정보 및 보안 → 카메라</b>에서 액세스가 켜져 있는지도 확인해 주세요.</li>" +
+        "</ol>"
+    },
+    notfound: {
+      title: "카메라를 찾지 못했어요",
+      body: "<p>연결된 카메라가 없거나 크롬이 인식하지 못하고 있어요.</p>" +
+        "<ol>" +
+        "<li>외장 웹캠이면 <b>USB 연결</b>을 다시 꽂아주세요.</li>" +
+        "<li>크롬 주소창에 <b>chrome://settings/content/camera</b>를 입력해 사용할 카메라가 선택돼 있는지 확인해 주세요.</li>" +
+        "</ol>"
+    },
+    unsupported: {
+      title: "이 환경에서는 카메라를 열 수 없어요",
+      body: "<p>브라우저가 카메라 기능을 제공하지 않거나, 보안 연결(HTTPS)이 아닌 상태예요. 크롬 최신 버전에서 다시 열어보시거나, 아래 <b>사진으로 보기</b>를 이용해 주세요.</p>"
+    },
+    engine: {
+      title: "얼굴인식 엔진을 불러오지 못했어요",
+      body: "<p>카메라는 켜졌어도 얼굴 인식이 안 되는 상태예요. <b>인터넷 연결</b>을 확인하고 다시 시도해 주세요. 회사·학교 네트워크에서는 차단될 수 있어요.</p>"
+    },
+    generic: {
+      title: "카메라를 켜지 못했어요",
+      body: "<p>아래 순서로 확인해 보세요.</p>" +
+        "<ol>" +
+        "<li><b>카메라 켜기</b>를 누른 뒤 주소창 근처 허용 창에서 <b>허용</b>을 눌러주세요.</li>" +
+        "<li>창이 안 뜨면 주소창 왼쪽 <b>조정 아이콘 → 사이트 설정 → 카메라 → 허용</b>으로 바꾸고 새로고침해 주세요.</li>" +
+        "<li>다른 프로그램이 카메라를 쓰고 있으면 종료해 주세요.</li>" +
+        "</ol>"
+    }
+  };
+  function showCamHelp(kind){
+    var h = CAM_HELP[kind] || CAM_HELP.generic;
+    camHelpTitle.textContent = h.title;
+    camHelpBody.innerHTML = h.body +
+      '<p style="margin-top:10px">카메라 없이 <b>사진 올리기</b>로도 똑같이 관상을 볼 수 있어요.</p>';
+    camHelp.hidden = false;
+    camHelp.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function hideCamHelp(){ camHelp.hidden = true; }
+  function camErrorKind(err){
+    if (!err) return "generic";
+    if (err.name === "NotAllowedError" || err.name === "SecurityError") return "denied";
+    if (err.name === "NotFoundError" || err.name === "OverconstrainedError") return "notfound";
+    if (err.name === "NotReadableError" || err.name === "AbortError") return "busy";
+    return "generic";
+  }
+  btnCamPhoto.addEventListener("click", function(){ fileInput.click(); });
+  btnCamRetry.addEventListener("click", function(){
+    hideCamHelp();
+    if (mode === "live"){
+      setStatus("live", "인식 엔진 불러오는 중…");
+      ensureEngine(function(ok){
+        if (!ok){ setStatus("", "인식 엔진 로딩 실패"); showCamHelp("engine"); }
+      });
+    } else {
+      startCamera();
+    }
+  });
+
+  function onResults(res){
+    meshBusy = false;
+    var faces = res.multiFaceLandmarks;
+    if (faces && faces.length){
+      lastLandmarks = faces[0];
+      lastSeenAt = Date.now();
+      if (analyzing && samples.length < 40) samples.push(faces[0]);
+      drawLandmarks(faces[0]);
+      if (mode === "live"){
+        guide.classList.add("found");
+        setStatus("found", "얼굴 인식됨");
+        if (!analyzing) btnAnalyze.disabled = false;
+      }
+    } else {
+      if (mode === "live"){
+        guide.classList.remove("found");
+        setStatus("live", "얼굴 찾는 중…");
+        if (!analyzing && Date.now() - lastSeenAt > 700){
+          btnAnalyze.disabled = true;
+          lastLandmarks = null;
+          clearOverlay();
+        }
+      }
+    }
+  }
+
+  /* ---------------- overlay drawing ---------------- */
+  function mediaSize(){
+    if (mode === "photo" || mode === "frozen") return { w: photo.naturalWidth || 1, h: photo.naturalHeight || 1 };
+    return { w: video.videoWidth || 1, h: video.videoHeight || 1 };
+  }
+  function coverTransform(){
+    var sw = stage.clientWidth, sh = stage.clientHeight, m = mediaSize();
+    var scale = Math.max(sw / m.w, sh / m.h);
+    return { scale: scale, ox: (sw - m.w * scale) / 2, oy: (sh - m.h * scale) / 2, mw: m.w, mh: m.h };
+  }
+  function sizeOverlay(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    overlay.width = Math.round(stage.clientWidth * dpr);
+    overlay.height = Math.round(stage.clientHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function clearOverlay(){ ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight); }
+
+  function drawLandmarks(lm){
+    sizeOverlay();
+    clearOverlay();
+    var t = coverTransform();
+    function pt(i){ return [lm[i].x * t.mw * t.scale + t.ox, lm[i].y * t.mh * t.scale + t.oy]; }
+    var sets = [];
+    if (typeof FACEMESH_FACE_OVAL !== "undefined") sets.push(FACEMESH_FACE_OVAL);
+    if (typeof FACEMESH_LEFT_EYE !== "undefined") sets.push(FACEMESH_LEFT_EYE);
+    if (typeof FACEMESH_RIGHT_EYE !== "undefined") sets.push(FACEMESH_RIGHT_EYE);
+    if (typeof FACEMESH_LEFT_EYEBROW !== "undefined") sets.push(FACEMESH_LEFT_EYEBROW);
+    if (typeof FACEMESH_RIGHT_EYEBROW !== "undefined") sets.push(FACEMESH_RIGHT_EYEBROW);
+    if (typeof FACEMESH_LIPS !== "undefined") sets.push(FACEMESH_LIPS);
+    ctx.strokeStyle = "rgba(255,217,138,.55)";
+    ctx.lineWidth = 1.1;
+    sets.forEach(function(set){
+      ctx.beginPath();
+      set.forEach(function(pair){
+        var a = pt(pair[0]), b = pt(pair[1]);
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      });
+      ctx.stroke();
+    });
+    ctx.fillStyle = "rgba(255,232,170,.9)";
+    for (var i = 0; i < lm.length; i += 2){
+      var p = pt(i);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 1.15, 0, Math.PI * 2); ctx.fill();
+    }
+    // key points highlighted
+    [33,133,263,362,1,61,291,152,10,234,454].forEach(function(i){
+      var p = pt(i);
+      ctx.fillStyle = "#ffcf6e";
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(60,35,0,.65)"; ctx.lineWidth = 1; ctx.stroke();
+    });
+  }
+
+  /* ---------------- camera ---------------- */
+  function stopStream(){
+    loopOn = false;
+    if (stream){ stream.getTracks().forEach(function(tr){ tr.stop(); }); stream = null; }
+    video.srcObject = null;
+  }
+  var loopRunning = false;
+  function frameLoop(){
+    if (loopRunning) return;
+    loopRunning = true;
+    (function tick(){
+      if (!loopOn){ loopRunning = false; return; }
+      if (!meshBusy && video.readyState >= 2 && faceMesh){
+        meshBusy = true;
+        lastAspect = (video.videoWidth || 1) / (video.videoHeight || 1);
+        faceMesh.send({ image: video }).catch(function(){ meshBusy = false; });
+      }
+      requestAnimationFrame(tick);
+    })();
+  }
+
+  function startCamera(){
+    if (camStarting) return;
+    hideCamHelp();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext){
+      setStatus("", "카메라를 열 수 없어요");
+      showCamHelp("unsupported");
+      return;
+    }
+    camStarting = true;
+    btnCamera.disabled = true;
+    setStatus("live", "카메라 허용 확인 중…");
+    toast("크롬 주소창 근처에 카메라 허용 창이 뜨면 '허용'을 눌러주세요.", 6000);
+    // Engine loads in parallel; it must not delay the permission prompt.
+    ensureEngine(function(ok){
+      if (!ok && mode === "live"){
+        setStatus("", "카메라는 켜졌지만 인식 엔진 로딩 실패");
+        showCamHelp("engine");
+      }
+    });
+    var constraints = {
+      video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    };
+    navigator.mediaDevices.getUserMedia(constraints).catch(function(err){
+      // Some desktop webcams reject facingMode/resolution hints; retry plain.
+      if (err && (err.name === "OverconstrainedError" || err.name === "NotFoundError")){
+        return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      throw err;
+    }).then(function(s){
+      stopStream();
+      stream = s;
+      video.srcObject = s;
+      return video.play();
+    }).then(function(){
+      camStarting = false;
+      btnCamera.disabled = false;
+      hideCamHelp();
+      mode = "live";
+      photo.classList.remove("on");
+      video.classList.add("on");
+      var mirrored = facing === "user";
+      video.classList.toggle("mirror", mirrored);
+      overlay.classList.toggle("mirror", mirrored);
+      stageEmpty.style.display = "none";
+      guide.classList.add("on"); guide.classList.remove("found");
+      btnFlip.hidden = false;
+      btnCamera.innerHTML = '<span class="ic" aria-hidden="true">◎</span>카메라 끄기';
+      btnAnalyze.textContent = "관상 보기";
+      btnAnalyze.disabled = true;
+      lastLandmarks = null;
+      setStatus("live", meshReady ? "얼굴 찾는 중…" : "카메라 켜짐 · 인식 엔진 불러오는 중…");
+      loopOn = true;
+      frameLoop();
+    }).catch(function(err){
+      camStarting = false;
+      btnCamera.disabled = false;
+      setStatus("", "카메라를 열지 못했어요");
+      showCamHelp(camErrorKind(err));
+    });
+  }
+  function stopCamera(toIdle){
+    stopStream();
+    mode = "idle";
+    video.classList.remove("on");
+    guide.classList.remove("on", "found");
+    btnFlip.hidden = true;
+    btnCamera.innerHTML = '<span class="ic" aria-hidden="true">◎</span>카메라 켜기';
+    btnAnalyze.disabled = true;
+    lastLandmarks = null;
+    clearOverlay();
+    if (toIdle !== false){
+      stageEmpty.style.display = "";
+      setStatus("", "대기 중");
+    }
+  }
+
+  btnCamera.addEventListener("click", function(){
+    if (mode === "live") stopCamera(true);
+    else startCamera();
+  });
+  btnFlip.addEventListener("click", function(){
+    facing = facing === "user" ? "environment" : "user";
+    startCamera();
+  });
+
+  /* ---------------- photo upload ---------------- */
+  btnUpload.addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    var file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    hideCamHelp();
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      stopStream();
+      mode = "photo";
+      capturedURL = url;
+      photo.src = url;
+      photo.classList.add("on");
+      photo.classList.remove("mirror");
+      video.classList.remove("on");
+      overlay.classList.remove("mirror");
+      stageEmpty.style.display = "none";
+      guide.classList.remove("on", "found");
+      btnFlip.hidden = true;
+      btnCamera.innerHTML = '<span class="ic" aria-hidden="true">◎</span>카메라 켜기';
+      btnAnalyze.textContent = "관상 보기";
+      btnAnalyze.disabled = true;
+      lastLandmarks = null;
+      clearOverlay();
+      setStatus("live", "사진에서 얼굴 찾는 중…");
+      lastAspect = img.naturalWidth / img.naturalHeight;
+      ensureEngine(function(ok){
+        if (!ok){
+          setStatus("", "인식 엔진 로딩 실패");
+          showCamHelp("engine");
+          return;
+        }
+        detectPhoto();
+      });
+      function detectPhoto(){
+      var tries = 0;
+      (function detect(){
+        if (meshBusy && tries < 20){ tries++; setTimeout(detect, 150); return; }
+        meshBusy = true;
+        faceMesh.send({ image: img }).then(function(){
+          if (lastLandmarks){
+            setStatus("found", "얼굴 인식됨");
+            btnAnalyze.disabled = false;
+            drawLandmarks(lastLandmarks);
+          } else {
+            setStatus("", "얼굴을 찾지 못했어요");
+            toast("사진에서 얼굴을 찾지 못했어요. 정면 얼굴이 크게 나온 사진으로 다시 올려주세요.");
+          }
+        }).catch(function(){
+          meshBusy = false;
+          setStatus("", "분석에 실패했어요");
+          toast("사진 분석에 실패했어요. 다른 사진으로 다시 시도해 주세요.");
+        });
+      })();
+      }
+    };
+    img.onerror = function(){ toast("사진을 열지 못했어요. 다른 파일로 시도해 주세요."); };
+    img.src = url;
+  });
+
+  /* ---------------- measurement ---------------- */
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function idealScore(v, ideal, tol){
+    var d = Math.abs(v - ideal) / tol;
+    return clamp(97 - d * 26, 58, 97);
+  }
+  function avgLandmarks(list){
+    var n = list[0].length, out = [];
+    for (var i = 0; i < n; i++){
+      var x = 0, y = 0;
+      for (var j = 0; j < list.length; j++){ x += list[j][i].x; y += list[j][i].y; }
+      out.push({ x: x / list.length, y: y / list.length });
+    }
+    return out;
+  }
+
+  function measure(lm, aspect){
+    function P(i){ return { x: lm[i].x * aspect, y: lm[i].y }; }
+    function d(a, b){ var pa = P(a), pb = P(b); return Math.hypot(pa.x - pb.x, pa.y - pb.y); }
+    function midY(ids){ return ids.reduce(function(s,i){ return s + lm[i].y; }, 0) / ids.length; }
+
+    var faceW = d(234, 454), faceH = d(10, 152);
+    var jawW = d(172, 397);
+    var browY = midY([70,63,105,66,107,336,296,334,293,300]);
+    var topY = lm[10].y, noseBaseY = lm[2].y, chinY = lm[152].y;
+    var span = Math.max(chinY - topY, 0.001);
+    var sam = {
+      upper: (browY - topY) / span,
+      middle: (noseBaseY - browY) / span,
+      lower: (chinY - noseBaseY) / span
+    };
+    var eyeWR = d(33,133), eyeWL = d(263,362), eyeW = (eyeWR + eyeWL) / 2;
+    var eyeGap = d(133,362);
+    var eyeH = (d(159,145) + d(386,374)) / 2;
+    var eyeTilt = (((lm[133].y - lm[33].y) + (lm[362].y - lm[263].y)) / 2) / Math.max(eyeW, 0.001);
+    var browLen = (d(70,107) + d(300,336)) / 2;
+    var browEye = Math.abs(midY([159,386]) - browY);
+    var noseLen = d(168,2), noseW = d(98,327);
+    var mouthW = d(61,291), lipH = d(0,17);
+    var chinLen = d(17,152);
+    var foreheadW = d(103,332);
+
+    // symmetry around nose midline
+    var midX = P(1).x;
+    var pairs = [[33,263],[133,362],[61,291],[234,454],[70,300],[107,336],[98,327],[172,397],[159,386]];
+    var asym = 0;
+    pairs.forEach(function(pr){
+      var a = P(pr[0]), b = P(pr[1]);
+      asym += Math.abs(Math.abs(midX - a.x) - Math.abs(b.x - midX)) + Math.abs(a.y - b.y) * 0.7;
+    });
+    asym = asym / pairs.length / Math.max(faceW, 0.001);
+
+    return {
+      wh: faceW / faceH,
+      jawRatio: jawW / faceW,
+      foreheadRatio: foreheadW / faceW,
+      sam: sam,
+      eyeGapRatio: eyeGap / eyeW,
+      eyeSize: eyeW / faceW,
+      eyeOpen: eyeH / eyeW,
+      eyeTilt: eyeTilt,
+      browLenRatio: browLen / eyeW,
+      browEyeRatio: browEye / faceH,
+      noseLenRatio: noseLen / faceH,
+      noseWRatio: noseW / faceW,
+      mouthRatio: mouthW / faceW,
+      lipRatio: lipH / mouthW,
+      chinRatio: chinLen / faceH,
+      symmetry: clamp(1 - asym * 6.5, 0, 1)
+    };
+  }
+
+  /* ---------------- interpretation ---------------- */
+  function faceType(m){
+    if (m.jawRatio > 0.86 && m.wh > 0.74)
+      return { name:"각진형 · 의리상", desc:"턱선이 또렷하고 골격이 단단한 상입니다. <b>한번 정한 일은 끝까지 밀고 가는 추진력</b>이 있고, 사람들 사이에서 믿음직한 사람으로 통합니다." };
+    if (m.wh >= 0.83)
+      return { name:"둥근형 · 복상", desc:"얼굴에 살집과 둥근 기운이 도는 상입니다. 관상에서는 이를 <b>복이 모이는 얼굴</b>이라 하여, 대인관계와 재물에서 인복을 타고난다고 봅니다." };
+    if (m.wh <= 0.69)
+      return { name:"긴형 · 학자상", desc:"세로로 길고 단정한 상입니다. <b>생각이 깊고 한 분야를 파고드는 집중력</b>이 강해, 전문직과 연구·기획 쪽에서 빛을 보는 얼굴입니다." };
+    if (m.foreheadRatio > 0.92 && m.jawRatio < 0.74)
+      return { name:"역삼각형 · 재주상", desc:"이마가 넓고 턱이 갸름한 상입니다. <b>머리 회전이 빠르고 재주가 많은 얼굴</b>로, 아이디어와 말솜씨로 기회를 만드는 타입입니다." };
+    return { name:"계란형 · 균형상", desc:"가로와 세로의 비례가 고른 상입니다. 관상에서 가장 무난하고 복이 고르게 든다고 보는 얼굴로, <b>어디에 있어도 잘 어울리는 적응력</b>이 장점입니다." };
+  }
+
+  function pick(v, lo, hi, lowText, midText, highText){
+    return v < lo ? lowText : (v > hi ? highText : midText);
+  }
+
+  function buildReading(m){
+    var sBrow = Math.round((idealScore(m.browLenRatio, 1.45, 0.55) + idealScore(m.browEyeRatio, 0.055, 0.045)) / 2);
+    var sEye  = Math.round((idealScore(m.eyeGapRatio, 1.05, 0.5) + idealScore(m.eyeOpen, 0.30, 0.16) + idealScore(m.eyeSize, 0.21, 0.07)) / 3);
+    var sNose = Math.round((idealScore(m.noseLenRatio, 0.27, 0.09) + idealScore(m.noseWRatio, 0.26, 0.09)) / 2);
+    var sMouth= Math.round((idealScore(m.mouthRatio, 0.37, 0.12) + idealScore(m.lipRatio, 0.32, 0.16)) / 2);
+    var sChin = Math.round((idealScore(m.jawRatio, 0.78, 0.18) + idealScore(m.chinRatio, 0.24, 0.09) + idealScore(m.wh, 0.76, 0.16)) / 3);
+    var samDev = Math.abs(m.sam.upper - 1/3) + Math.abs(m.sam.middle - 1/3) + Math.abs(m.sam.lower - 1/3);
+    var sBalance = Math.round(clamp(96 - samDev * 130, 62, 96));
+    var sSym = Math.round(clamp(60 + m.symmetry * 38, 60, 98));
+    var overall = Math.round(sBrow*.14 + sEye*.22 + sNose*.2 + sMouth*.16 + sChin*.16 + sBalance*.06 + sSym*.06);
+
+    var type = faceType(m);
+
+    var browText = pick(m.browLenRatio, 1.2, 1.65,
+      "눈썹이 단정하고 짧은 편이라 <b>결단이 빠르고 실속을 챙기는</b> 상입니다. 형제·동료 복은 스스로 만들어 가는 타입이에요.",
+      "눈썹 길이가 눈과 잘 어울려 <b>인복과 명예운이 고르게</b> 든 상입니다. 윗사람의 도움을 받기 쉬운 눈썹이에요.",
+      "눈썹이 길게 뻗어 <b>기품과 명예를 부르는</b> 상입니다. 멀리 내다보는 눈이 있어 큰 그림을 그리는 데 강해요.")
+      + " " + pick(m.browEyeRatio, 0.035, 0.08,
+      "눈썹과 눈 사이가 가까워 집중력과 승부욕이 강한 편입니다.",
+      "눈썹과 눈 사이 간격이 적당해 마음의 여유가 느껴집니다.",
+      "눈썹과 눈 사이가 넉넉해 속이 깊고 너그러운 인상을 줍니다.");
+
+    var eyeText = pick(m.eyeGapRatio, 0.85, 1.25,
+      "눈 사이가 좁은 편이라 <b>한 가지에 몰입하는 집중력</b>이 돋보입니다. 디테일을 놓치지 않는 눈이에요.",
+      "눈 간격이 황금비에 가까워 <b>시야가 넓고 판단이 균형 잡힌</b> 상입니다. 사람을 보는 눈이 정확하다는 평을 듣기 쉬워요.",
+      "눈 사이가 넉넉해 <b>마음이 넓고 포용력이 큰</b> 상입니다. 누구와도 편하게 어울리는 눈이에요.")
+      + " " + pick(m.eyeTilt, -0.04, 0.06,
+      "눈꼬리가 살짝 올라가 있어 야무지고 추진력 있는 인상을 줍니다.",
+      "눈꼬리가 곧게 뻗어 솔직하고 신뢰감 있는 인상을 줍니다.",
+      "눈꼬리가 부드럽게 내려가 있어 다정하고 사람을 끌어당기는 인상을 줍니다.")
+      + " " + pick(m.eyeOpen, 0.22, 0.36,
+      "눈매가 가늘어 속마음을 쉽게 드러내지 않는 신중함이 있습니다.",
+      "눈 크기가 적당해 총명함과 안정감이 함께 보입니다.",
+      "눈이 크고 또렷해 표현력이 좋고 감수성이 풍부한 상입니다.");
+
+    var noseText = pick(m.noseWRatio, 0.21, 0.31,
+      "코가 오똑하고 좁은 편이라 <b>재물을 알뜰히 모으는</b> 상입니다. 자존심이 강하고 자기 관리가 철저해요.",
+      "콧방울 너비가 적당해 <b>재물운이 안정적으로 들어오는</b> 상입니다. 벌기도 하고 지키기도 하는 균형형 코예요.",
+      "콧방울이 넉넉해 <b>재물이 모이는 복코</b>에 가깝습니다. 씀씀이가 크지만 그만큼 들어오는 것도 많은 상이에요.")
+      + " " + pick(m.noseLenRatio, 0.22, 0.32,
+      "코 길이가 짧은 편이라 행동이 빠르고 기회를 잡는 순발력이 좋습니다.",
+      "코 길이가 얼굴과 잘 어울려 중년 운이 탄탄하다고 봅니다.",
+      "코가 길게 뻗어 자존심과 명예를 중시하고, 중년 이후 운이 더 트이는 상입니다.");
+
+    var mouthText = pick(m.mouthRatio, 0.31, 0.43,
+      "입이 작은 편이라 <b>말을 아끼고 신중한</b> 상입니다. 한마디의 무게가 있어 신뢰를 얻는 타입이에요.",
+      "입 너비가 적당해 <b>말솜씨와 식복이 함께</b> 든 상입니다. 먹는 복, 말하는 복이 고른 입이에요.",
+      "입이 큰 편이라 <b>표현력이 좋고 리더 기질</b>이 있는 상입니다. 사람을 모으고 분위기를 이끄는 입이에요.")
+      + " " + pick(m.lipRatio, 0.22, 0.42,
+      "입술이 얇은 편이라 이성적이고 계산이 빠른 인상을 줍니다.",
+      "입술 두께가 적당해 정이 많고 솔직한 인상을 줍니다.",
+      "입술이 도톰해 정이 많고 애정 표현이 풍부한 상입니다.");
+
+    var chinText = pick(m.jawRatio, 0.7, 0.86,
+      "턱선이 갸름해 <b>섬세하고 감각적인</b> 상입니다. 말년 운은 본인의 재주로 개척하는 타입이에요.",
+      "턱 너비가 적당해 <b>말년 운과 건강운이 안정적인</b> 상입니다. 버티는 힘이 있는 턱이에요.",
+      "턱이 단단하고 넓어 <b>끈기와 의리, 말년의 복</b>을 상징하는 상입니다. 한번 맡은 일은 끝을 보는 타입이에요.")
+      + " " + pick(m.chinRatio, 0.18, 0.3,
+      "턱 길이가 짧은 편이라 젊어 보이는 인상이 오래갑니다.",
+      "턱 길이가 적당해 노후의 안정감이 느껴집니다.",
+      "턱이 길게 자리 잡아 인내심이 강하고 말년에 덕을 보는 상입니다.");
+
+    var cats = [
+      { key:"brow", hanja:"眉", name:"눈썹", tag:"명예 · 인복", score:sBrow, text:browText,
+        measure:"눈썹 길이 " + m.browLenRatio.toFixed(2) + "배 · 눈과의 간격 " + Math.round(m.browEyeRatio*100) + "%" },
+      { key:"eye", hanja:"目", name:"눈", tag:"총명 · 대인", score:sEye, text:eyeText,
+        measure:"눈 간격 " + m.eyeGapRatio.toFixed(2) + "배 · 눈 크기 " + Math.round(m.eyeSize*100) + "%" },
+      { key:"nose", hanja:"鼻", name:"코", tag:"재물 · 중년운", score:sNose, text:noseText,
+        measure:"코 길이 " + Math.round(m.noseLenRatio*100) + "% · 콧방울 너비 " + Math.round(m.noseWRatio*100) + "%" },
+      { key:"mouth", hanja:"口", name:"입", tag:"식복 · 표현", score:sMouth, text:mouthText,
+        measure:"입 너비 " + Math.round(m.mouthRatio*100) + "% · 입술 두께 " + Math.round(m.lipRatio*100) + "%" },
+      { key:"chin", hanja:"顎", name:"턱", tag:"말년 · 끈기", score:sChin, text:chinText,
+        measure:"턱 너비 " + Math.round(m.jawRatio*100) + "% · 얼굴 비율 " + m.wh.toFixed(2) }
+    ];
+
+    var sorted = cats.slice().sort(function(a,b){ return b.score - a.score; });
+    var headlineMap = {
+      brow:"명예가 트인 눈썹", eye:"사람을 끄는 눈", nose:"재물이 모이는 코",
+      mouth:"복을 부르는 입", chin:"말년이 든든한 턱"
+    };
+    var headline = headlineMap[sorted[0].key] + ", " + headlineMap[sorted[1].key];
+
+    function fortune(score, good, mid){
+      return { score: Math.round(score), text: score >= 88 ? good : mid };
+    }
+    var fortunes = [
+      Object.assign({ label:"재물운" }, fortune(sNose*.65 + sMouth*.35,
+        "<b>돈이 모이는 흐름</b>이 보입니다. 큰 지출만 조심하면 쌓이는 해예요.",
+        "벌고 쓰는 균형이 중요한 시기예요. <b>작은 저축 습관</b>이 복을 키웁니다.")),
+      Object.assign({ label:"애정운" }, fortune(sEye*.55 + sMouth*.45,
+        "<b>마음을 여는 표현</b>이 통하는 상입니다. 먼저 다가갈수록 인연이 깊어져요.",
+        "천천히 알아가는 인연이 오래갑니다. <b>솔직한 한마디</b>가 열쇠예요.")),
+      Object.assign({ label:"직장·사업운" }, fortune(sBrow*.5 + sBalance*.25 + sChin*.25,
+        "<b>윗사람의 인정</b>을 받기 쉬운 흐름입니다. 맡은 일에서 성과가 드러나요.",
+        "꾸준함이 인정받는 시기입니다. <b>기록하고 보여주는 것</b>이 운을 앞당겨요.")),
+      Object.assign({ label:"대인운" }, fortune(sEye*.5 + sSym*.5,
+        "<b>인복이 두터운</b> 상입니다. 어려운 때 도와줄 사람이 곁에 있어요.",
+        "가까운 사람과의 <b>약속을 지키는 것</b>이 인복을 키우는 길입니다.")),
+      Object.assign({ label:"활력운" }, fortune(sBalance*.55 + sChin*.45,
+        "<b>기운의 균형</b>이 좋아 활력이 도는 상입니다. 지금 페이스를 유지하세요.",
+        "무리하지 않는 리듬이 중요합니다. <b>잠과 식사 시간</b>을 일정하게 해보세요."))
+    ];
+
+    var luckyColors = [
+      { name:"쪽빛 남색", hex:"#2b4c7e" }, { name:"주홍빛", hex:"#c8432b" },
+      { name:"황금빛", hex:"#c9a227" }, { name:"솔잎 녹색", hex:"#3f7a4e" },
+      { name:"자줏빛", hex:"#6b4a8a" }, { name:"먹빛 검정", hex:"#2a2a2a" }
+    ];
+    var seed = overall + sEye + sNose;
+    var lucky = {
+      color: luckyColors[seed % luckyColors.length],
+      number: (seed % 9) + 1,
+      direction: ["동쪽","서쪽","남쪽","북쪽","동남쪽","서북쪽"][seed % 6],
+      item: ["손목시계","작은 수첩","금속 펜","손수건","책 한 권","따뜻한 차 한 잔"][seed % 6]
+    };
+
+    var balanceText;
+    var parts = [["상정(이마)", m.sam.upper], ["중정(눈~코)", m.sam.middle], ["하정(입~턱)", m.sam.lower]];
+    var maxPart = parts.reduce(function(a,b){ return b[1] > a[1] ? b : a; });
+    if (sBalance >= 88) balanceText = "이마·중정·턱의 세 구간이 <b>고르게 나뉜 균형 잡힌 얼굴</b>입니다. 초년·중년·말년의 운이 한쪽으로 치우치지 않고 이어진다고 봅니다.";
+    else if (maxPart[0].indexOf("상정") === 0) balanceText = "<b>상정(이마)</b>이 발달한 얼굴입니다. 초년의 복과 배움의 운이 강하고, 머리 쓰는 일에서 기회가 옵니다.";
+    else if (maxPart[0].indexOf("중정") === 0) balanceText = "<b>중정(눈~코)</b>이 발달한 얼굴입니다. 한창때인 중년의 운이 강해, 지금 시기의 노력이 가장 크게 돌아옵니다.";
+    else balanceText = "<b>하정(입~턱)</b>이 발달한 얼굴입니다. 말년으로 갈수록 복이 쌓이는 대기만성형으로 봅니다.";
+
+    return {
+      overall: overall, type: type, headline: headline, cats: cats,
+      fortunes: fortunes, lucky: lucky, sam: m.sam, balanceText: balanceText,
+      symmetry: sSym
+    };
+  }
+
+  /* ---------------- render result ---------------- */
+  function stars(score){
+    var n = score >= 93 ? 5 : score >= 87 ? 4 : score >= 80 ? 3 : 2;
+    var out = "";
+    for (var i = 0; i < 5; i++) out += i < n ? "★" : '<span class="off">★</span>';
+    return out;
+  }
+  function pct(v){ return Math.round(v * 100) + "%"; }
+
+  function renderResult(r){
+    lastReading = r;
+    var circ = 2 * Math.PI * 56;
+    var offset = circ * (1 - r.overall / 100);
+    var samRows = [
+      ["상정", "이마 · 초년운", r.sam.upper],
+      ["중정", "눈~코 · 중년운", r.sam.middle],
+      ["하정", "입~턱 · 말년운", r.sam.lower]
+    ].map(function(row){
+      return '<div class="sj-row"><div class="lab">' + row[0] + '<small>' + row[1] + '</small></div>' +
+        '<div class="bar"><i data-w="' + Math.round(row[2] * 100) + '"></i></div>' +
+        '<div class="pct">' + pct(row[2]) + '</div></div>';
+    }).join("");
+
+    var ogRows = r.cats.map(function(c){
+      return '<div class="og-row"><div class="og-head">' +
+        '<div class="og-ic" aria-hidden="true">' + c.hanja + '</div>' +
+        '<div><h3>' + c.name + '</h3><div class="tag">' + c.tag + '</div></div>' +
+        '<div class="og-score"><b>' + c.score + '</b> <span>점</span></div></div>' +
+        '<div class="bar"><i data-w="' + c.score + '"></i></div>' +
+        '<p>' + c.text + '</p><div class="measure">측정값 · ' + c.measure + '</div></div>';
+    }).join("");
+
+    var fortuneCards = r.fortunes.map(function(f){
+      return '<div class="fortune"><div class="f-lab">' + f.label + ' · ' + f.score + '점</div>' +
+        '<div class="stars" aria-label="5점 만점에 ' + (f.score >= 93 ? 5 : f.score >= 87 ? 4 : f.score >= 80 ? 3 : 2) + '점">' + stars(f.score) + '</div>' +
+        '<p>' + f.text + '</p></div>';
+    }).join("");
+
+    resultEl.innerHTML =
+      '<section class="card"><div class="verdict">' +
+        '<div class="gauge"><svg width="132" height="132" viewBox="0 0 132 132">' +
+          '<circle class="track" cx="66" cy="66" r="56" fill="none" stroke-width="11"/>' +
+          '<circle class="fill" id="gaugeFill" cx="66" cy="66" r="56" fill="none" stroke-width="11" ' +
+            'stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + circ.toFixed(1) + '" data-offset="' + offset.toFixed(1) + '"/>' +
+        '</svg><div class="num"><b>' + r.overall + '</b><span>관상 총점</span></div></div>' +
+        '<div class="verdict-text"><span class="face-type">' + r.type.name + '</span>' +
+          '<p class="headline">“' + r.headline + '”</p><p>' + r.type.desc + '</p>' +
+          '<p style="margin-top:8px">좌우 대칭 점수는 <b>' + r.symmetry + '점</b>으로, ' +
+            (r.symmetry >= 88 ? "균형이 잘 잡혀 안정감을 주는 얼굴입니다." :
+             r.symmetry >= 78 ? "자연스러운 비대칭이 개성으로 보이는 얼굴입니다." :
+             "표정과 각도에 따라 인상이 다채롭게 바뀌는 얼굴입니다.") + '</p>' +
+        '</div></div></section>' +
+
+      '<section class="card"><h2>삼정 풀이</h2>' +
+        '<p class="cap">얼굴을 이마·중정·턱 세 구간으로 나눠 초년·중년·말년의 흐름을 봅니다.</p>' +
+        '<div class="samjeong">' + samRows + '</div>' +
+        '<p class="balance-note">' + r.balanceText + '</p></section>' +
+
+      '<section class="card"><h2>오관 풀이</h2>' +
+        '<p class="cap">눈썹·눈·코·입·턱, 다섯 부위의 비율을 재서 풀었습니다.</p>' +
+        '<div class="ogwan">' + ogRows + '</div></section>' +
+
+      '<section class="card"><h2>다섯 가지 운세</h2>' +
+        '<p class="cap">오관 점수를 조합해 오늘의 흐름으로 풀었습니다.</p>' +
+        '<div class="fortunes">' + fortuneCards + '</div></section>' +
+
+      '<section class="card"><h2>행운 포인트</h2>' +
+        '<p class="cap">이 얼굴의 기운과 어울리는 오늘의 행운입니다.</p>' +
+        '<div class="lucky">' +
+          '<span class="chip"><span>행운의 색</span><i class="swatch" style="background:' + r.lucky.color.hex + '"></i>' + r.lucky.color.name + '</span>' +
+          '<span class="chip"><span>행운의 숫자</span>' + r.lucky.number + '</span>' +
+          '<span class="chip"><span>좋은 방향</span>' + r.lucky.direction + '</span>' +
+          '<span class="chip"><span>행운 아이템</span>' + r.lucky.item + '</span>' +
+        '</div>' +
+        '<div class="result-actions" style="margin-top:18px">' +
+          '<button class="btn primary" id="btnAgain" type="button">다시 보기</button>' +
+          '<button class="btn" id="btnCopy" type="button">결과 복사</button>' +
+          '<button class="btn" id="btnSaveImg" type="button">결과 이미지 저장</button>' +
+        '</div></section>' +
+      '<p class="disclaimer">관상 풀이는 전통 해석을 재미로 풀어낸 것으로, 실제 성격·운명·건강을 판단하는 근거가 아닙니다.<br>각도와 표정, 조명에 따라 점수가 달라질 수 있어요.</p>';
+
+    waitingCard.style.display = "none";
+    resultEl.classList.add("on");
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        var fill = $("gaugeFill");
+        if (fill) fill.style.strokeDashoffset = fill.getAttribute("data-offset");
+        resultEl.querySelectorAll(".bar i").forEach(function(el){
+          el.style.width = el.getAttribute("data-w") + "%";
+        });
+      });
+    });
+
+    $("btnAgain").addEventListener("click", function(){
+      resultEl.classList.remove("on");
+      resultEl.innerHTML = "";
+      waitingCard.style.display = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (mode === "frozen") startCamera();
+      else if (mode === "photo") toast("다른 사진을 올리거나 카메라를 켜주세요.");
+    });
+    $("btnCopy").addEventListener("click", copyResult);
+    $("btnSaveImg").addEventListener("click", saveImage);
+  }
+
+  function resultText(r){
+    var lines = [
+      "[관상 풀이] 총점 " + r.overall + "점 · " + r.type.name,
+      "“" + r.headline + "”", ""
+    ];
+    r.cats.forEach(function(c){ lines.push(c.name + " " + c.score + "점 (" + c.tag + ")"); });
+    lines.push("");
+    r.fortunes.forEach(function(f){ lines.push(f.label + " " + f.score + "점"); });
+    lines.push("", "행운의 색 " + r.lucky.color.name + " · 숫자 " + r.lucky.number + " · 방향 " + r.lucky.direction);
+    return lines.join("\n");
+  }
+  function copyResult(){
+    if (!lastReading) return;
+    var text = resultText(lastReading);
+    function done(){ toast("결과를 복사했어요. 원하는 곳에 붙여넣으세요."); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e){ toast("복사에 실패했어요."); }
+    document.body.removeChild(ta);
+  }
+
+  function saveImage(){
+    if (!lastReading) return;
+    var r = lastReading;
+    var W = 900, H = 1200;
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d");
+    g.fillStyle = "#1d1712"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#cfa14e"; g.lineWidth = 3; g.strokeRect(28, 28, W - 56, H - 56);
+    g.fillStyle = "#b5341f"; g.fillRect(W - 150, 52, 92, 92);
+    g.fillStyle = "#fff7ef"; g.font = "900 40px 'Noto Serif KR', serif"; g.textAlign = "center";
+    g.fillText("觀相", W - 104, 112);
+    g.textAlign = "left"; g.fillStyle = "#f2e9da";
+    g.font = "900 54px 'Noto Serif KR', serif";
+    g.fillText("관상 풀이", 64, 118);
+    g.font = "700 27px 'Noto Sans KR', sans-serif"; g.fillStyle = "#cfa14e";
+    g.fillText(r.type.name, 64, 164);
+
+    function drawRest(){
+      g.fillStyle = "#f2e9da"; g.font = "900 92px 'Noto Serif KR', serif";
+      g.fillText(String(r.overall), 64, 560);
+      g.font = "700 26px 'Noto Sans KR', sans-serif"; g.fillStyle = "#a99a83";
+      g.fillText("관상 총점", 64, 600);
+      g.fillStyle = "#f2e9da"; g.font = "700 33px 'Noto Serif KR', serif";
+      wrapText(g, "“" + r.headline + "”", 300, 512, 530, 46);
+      var y = 690;
+      r.cats.forEach(function(cat){
+        g.font = "700 27px 'Noto Sans KR', sans-serif"; g.fillStyle = "#f2e9da";
+        g.fillText(cat.name, 64, y);
+        g.fillStyle = "#3a3126"; roundRect(g, 160, y - 22, 520, 16, 8); g.fill();
+        g.fillStyle = "#d04a30"; roundRect(g, 160, y - 22, 520 * cat.score / 100, 16, 8); g.fill();
+        g.fillStyle = "#f2e9da"; g.font = "900 27px 'Noto Sans KR', sans-serif";
+        g.fillText(cat.score + "점", 706, y);
+        y += 58;
+      });
+      y += 26;
+      g.font = "500 25px 'Noto Sans KR', sans-serif"; g.fillStyle = "#cbbfa6";
+      var fline = r.fortunes.map(function(f){ return f.label + " " + f.score; }).join(" · ");
+      wrapText(g, fline, 64, y, W - 128, 38);
+      g.fillStyle = "#8a7c64"; g.font = "500 21px 'Noto Sans KR', sans-serif";
+      g.fillText("재미로 보는 관상 풀이입니다", 64, H - 58);
+      var a = document.createElement("a");
+      a.download = "관상풀이.png";
+      a.href = c.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast("결과 이미지를 저장했어요.");
+    }
+    if (capturedURL){
+      var img = new Image();
+      img.onload = function(){
+        var bw = 300, bh = 300, bx = 64, by = 200;
+        g.save();
+        roundRect(g, bx, by, bw, bh, 24); g.clip();
+        var s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+        g.drawImage(img, bx + (bw - img.naturalWidth * s) / 2, by + (bh - img.naturalHeight * s) / 2,
+                    img.naturalWidth * s, img.naturalHeight * s);
+        g.restore();
+        g.strokeStyle = "#cfa14e"; g.lineWidth = 2; roundRect(g, bx, by, bw, bh, 24); g.stroke();
+        // shift score block right of photo
+        g.fillStyle = "#f2e9da"; g.font = "900 92px 'Noto Serif KR', serif";
+        g.fillText(String(r.overall), 420, 330);
+        g.font = "700 26px 'Noto Sans KR', sans-serif"; g.fillStyle = "#a99a83";
+        g.fillText("관상 총점", 420, 372);
+        g.fillStyle = "#f2e9da"; g.font = "700 33px 'Noto Serif KR', serif";
+        wrapText(g, "“" + r.headline + "”", 420, 438, 410, 46);
+        var y = 690;
+        r.cats.forEach(function(cat){
+          g.font = "700 27px 'Noto Sans KR', sans-serif"; g.fillStyle = "#f2e9da";
+          g.fillText(cat.name, 64, y);
+          g.fillStyle = "#3a3126"; roundRect(g, 160, y - 22, 520, 16, 8); g.fill();
+          g.fillStyle = "#d04a30"; roundRect(g, 160, y - 22, 520 * cat.score / 100, 16, 8); g.fill();
+          g.fillStyle = "#f2e9da"; g.font = "900 27px 'Noto Sans KR', sans-serif";
+          g.fillText(cat.score + "점", 706, y);
+          y += 58;
+        });
+        y += 26;
+        g.font = "500 25px 'Noto Sans KR', sans-serif"; g.fillStyle = "#cbbfa6";
+        wrapText(g, r.fortunes.map(function(f){ return f.label + " " + f.score; }).join(" · "), 64, y, W - 128, 38);
+        g.fillStyle = "#8a7c64"; g.font = "500 21px 'Noto Sans KR', sans-serif";
+        g.fillText("재미로 보는 관상 풀이입니다", 64, H - 58);
+        var a = document.createElement("a");
+        a.download = "관상풀이.png"; a.href = c.toDataURL("image/png");
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast("결과 이미지를 저장했어요.");
+      };
+      img.onerror = drawRest;
+      img.src = capturedURL;
+    } else drawRest();
+  }
+  function roundRect(g, x, y, w, h, r){
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function wrapText(g, text, x, y, maxW, lh){
+    var words = text.split(" "), line = "", yy = y;
+    words.forEach(function(word){
+      var test = line ? line + " " + word : word;
+      if (g.measureText(test).width > maxW && line){
+        g.fillText(line, x, yy); line = word; yy += lh;
+      } else line = test;
+    });
+    if (line) g.fillText(line, x, yy);
+    return yy;
+  }
+
+  /* ---------------- analyze ---------------- */
+  var scanPhrases = ["얼굴의 기운을 살피는 중…", "눈·코·입의 비율을 재는 중…", "삼정과 오관을 헤아리는 중…"];
+  btnAnalyze.addEventListener("click", function(){
+    if (analyzing) return;
+    if (!lastLandmarks){
+      toast("아직 얼굴이 인식되지 않았어요. 얼굴을 화면 가운데에 크게 맞춰주세요.");
+      return;
+    }
+    analyzing = true;
+    samples = mode === "photo" ? [lastLandmarks] : [];
+    btnAnalyze.disabled = true;
+    btnCamera.disabled = true; btnUpload.disabled = true; btnFlip.disabled = true;
+    stage.classList.add("scanning");
+    setStatus("live", "관상 보는 중…");
+    var phraseIdx = 0;
+    scanLabel.textContent = scanPhrases[0];
+    var phraseTimer = setInterval(function(){
+      phraseIdx = (phraseIdx + 1) % scanPhrases.length;
+      scanLabel.textContent = scanPhrases[phraseIdx];
+    }, 620);
+
+    setTimeout(function(){
+      clearInterval(phraseTimer);
+      stage.classList.remove("scanning");
+      analyzing = false;
+      btnCamera.disabled = false; btnUpload.disabled = false; btnFlip.disabled = false;
+
+      var list = samples.length ? samples : [lastLandmarks];
+      var lm = avgLandmarks(list);
+      var aspect = lastAspect;
+
+      if (mode === "live"){
+        // freeze the frame, then release the camera
+        var c = document.createElement("canvas");
+        c.width = video.videoWidth; c.height = video.videoHeight;
+        var g = c.getContext("2d");
+        if (facing === "user"){ g.translate(c.width, 0); g.scale(-1, 1); }
+        g.drawImage(video, 0, 0);
+        capturedURL = c.toDataURL("image/jpeg", 0.88);
+        stopStream();
+        mode = "frozen";
+        photo.onload = function(){ if (lastLandmarks) drawLandmarks(lastLandmarks); };
+        photo.src = capturedURL;
+        photo.classList.add("on");
+        photo.classList.remove("mirror");
+        video.classList.remove("on");
+        overlay.classList.remove("mirror");
+        guide.classList.remove("on", "found");
+        btnFlip.hidden = true;
+        btnCamera.innerHTML = '<span class="ic" aria-hidden="true">◎</span>카메라 켜기';
+        // landmarks were mirrored on screen; flip x to match frozen photo
+        if (facing === "user") lm = lm.map(function(p){ return { x: 1 - p.x, y: p.y }; });
+        lastLandmarks = lm;
+        drawLandmarks(lm);
+      }
+      setStatus("found", "풀이 완료");
+      btnAnalyze.disabled = false;
+      btnAnalyze.textContent = "다시 분석하기";
+
+      var reading = buildReading(measure(lm, aspect));
+      renderResult(reading);
+      setTimeout(function(){
+        resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+    }, 1900);
+  });
+
+  window.addEventListener("resize", function(){
+    if (lastLandmarks && mode !== "live") drawLandmarks(lastLandmarks);
+  });
+
+  setStatus("live", "인식 엔진 불러오는 중…");
+  ensureEngine(function(){});
+  // If Chrome already has this site's camera blocked, say so up front
+  // instead of letting the click silently do nothing.
+  if (navigator.permissions && navigator.permissions.query){
+    try {
+      navigator.permissions.query({ name: "camera" }).then(function(st){
+        if (st.state === "denied" && mode === "idle"){
+          setStatus("", "카메라 권한이 차단돼 있어요");
+          showCamHelp("denied");
+        }
+      }).catch(function(){});
+    } catch (e) { /* permissions API not available for camera here */ }
+  }
+})();
+</script>
+</body>
+</html>
